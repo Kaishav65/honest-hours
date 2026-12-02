@@ -401,3 +401,11 @@ Don't delete old records. If a later step changes an earlier decision, add a not
 - **Decisions:** options were (a) change only the tokens (b) also make borders, card backgrounds and category colours stronger. Chose (a), because the user asked about text; the rest went to the user as suggestions (stronger card edges, more saturated category fills, bolder labels) for them to choose. Kept the same olive-grey hue so the palette still matches the design system. Contrast on surface is now 15.4 / 9.3 / 6.7 : 1 (was 12.7 / 6.5 / 4.6); old `--ink-3` was only 4.0 : 1 on sunken wells (below WCAG AA), now 5.8 : 1.
 - **Verified:** contrast computed with a Node script (WCAG formula); Playwright screenshot of Today at 1920×1042, light theme (real account, read-only): all text darker, nothing else changed.
 - **Not verified / known limits:** other pages not screenshotted (they use the same tokens); hard-coded `#22261d` text on chart blocks (`components.css` lines 158, 240) left as is.
+- **Later (user decision 2026-12-03: "these colour changes are fine for now, keep the rest for later"):** light-theme suggestions not built yet, most noticeable first:
+  - [ ] 1. Cards stand out from the background: `--paper` #f5f0e6 vs `--surface` #fbf8f1 are almost the same and `--border` is faint. Try a slightly darker paper (~#eee7d9) or stronger border (~#d9cfbc) + soft shadow.
+  - [ ] 2. Stronger activity colours in charts: day strip, "Where time went" bars and the Timeline pie use pale pastels (lilac, sea, sage-400). Use a one-step-deeper fill per category; keep the pale `-soft` for chip backgrounds.
+  - [ ] 3. Bolder small labels: overlines like "STUDY TODAY", "FREE TIME LEFT" (11–12px) → weight 600 or main-text colour.
+  - [ ] 4. Darker empty progress tracks: progress ring, "Where time went" bars, empty pomodoro dots.
+  - [ ] 5. Stronger warning badges: "At risk" uses a pale red background; darker red text or a thin red border.
+  - [ ] 6. More visual hierarchy: all cards look equally important; a faint green tint on the Study card (main goal).
+  - Points 1 and 2 would make the biggest difference.
