@@ -7,7 +7,9 @@ import { duration } from "@/components/checkin/checkin-modal";
 import { formatClock } from "@/lib/checkin/store";
 import type { Answers, Category, Question } from "@/lib/checkin/types";
 import { buildBlocks, type EntryRow } from "@/lib/time/blocks";
+import { breakdownByCategory } from "@/lib/time/breakdown";
 import type { TrackedDay } from "@/lib/time";
+import { DayBreakdown } from "./day-breakdown";
 import { BlockTip, type TipInfo } from "./block-tip";
 import { EntryEditor, type EditTarget } from "./entry-editor";
 
@@ -126,7 +128,8 @@ export function TimelineView(p: Props) {
 
       {tip && <BlockTip tip={tip} timeZone={p.timeZone} />}
 
-      <div className="card scroll" style={{ flex: 1 }}>
+      <div className="tl-split">
+      <div className="card scroll">
         {blocks.length === 0 ? (
           <p className="sm muted">Nothing here yet.</p>
         ) : (
@@ -161,19 +164,19 @@ export function TimelineView(p: Props) {
                     <span className="sm muted" style={{ width: "10.5rem", fontVariantNumeric: "tabular-nums" }}>
                       {formatClock(b.startMs, p.timeZone)} – {formatClock(b.endMs, p.timeZone)}
                     </span>
-                    <span style={{ fontWeight: 600, flex: 1 }}>
+                    <span style={{ fontWeight: 600 }}>
                       {b.type === "gap" ? (open ? "Now: the next check-in covers this" : "Unknown") : (cat?.name ?? "Deleted category")}
                     </span>
-                    {b.type === "entry" && b.entry.source === "backfill" && <span className="badge">filled later</span>}
                     <span className="sm muted">{duration(mins)}</span>
+                    {b.type === "entry" && b.entry.source === "backfill" && <span className="badge">filled later</span>}
                     {b.type === "gap" ? (
                       !open && (
-                        <span className="badge badge-info">
+                        <span className="badge badge-info" style={{ marginLeft: "auto" }}>
                           <Plus className="lucide" aria-hidden /> Fill
                         </span>
                       )
                     ) : (
-                      <Pencil className="lucide muted" aria-hidden />
+                      <Pencil className="lucide muted" style={{ marginLeft: "auto" }} aria-hidden />
                     )}
                   </button>
                 </li>
@@ -181,6 +184,8 @@ export function TimelineView(p: Props) {
             })}
           </ul>
         )}
+      </div>
+      <DayBreakdown slices={breakdownByCategory(blocks)} categories={p.categories} />
       </div>
 
       {editing && (
