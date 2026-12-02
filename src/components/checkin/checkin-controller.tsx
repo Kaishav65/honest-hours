@@ -74,8 +74,8 @@ type Props = {
   lastAnswers: Record<string, Answers>;
   /** For the status bar. */
   streak: { days: number; freezes: number };
-  /** Start times of sleep entries in the last 14 days (for the usual sleep time). */
-  sleepStarts: number[];
+  /** Usual sleep time ("HH:MM") from settings. */
+  usualSleep: string;
   /** Today's day_logs: review already saved? one-goal already set? */
   reviewDone: boolean;
   todayGoal: string | null;
@@ -495,7 +495,7 @@ export function CheckinController(props: Props) {
         const { facts, triggerWeek } = await loadCoachFacts(
           supabase,
           { timezone: timeZone, day_start_hour: dayStartHour, weekday_goal_min: props.weekdayGoalMin, weekend_goal_min: props.weekendGoalMin },
-          props.sleepStarts,
+          props.usualSleep,
           nowMs,
           studyAddedMin,
           triggers,
@@ -674,7 +674,7 @@ export function CheckinController(props: Props) {
     const check = () => {
       const now = Date.now();
       const day = dayOf(now, timeZone, dayStartHour);
-      const sleepAt = usualSleepMs(props.sleepStarts, day, timeZone, dayStartHour);
+      const sleepAt = usualSleepMs(props.usualSleep, day, timeZone, dayStartHour);
       if (promptOpen.current || reviewOpen.current) return;
       if (
         reviewDue({
@@ -695,7 +695,7 @@ export function CheckinController(props: Props) {
       document.removeEventListener("visibilitychange", check);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- openReview only uses stable props
-  }, [active, prompt, pomoEnd, props.sleepStarts, props.reviewDone, reviewSaved, timeZone, dayStartHour]);
+  }, [active, prompt, pomoEnd, props.usualSleep, props.reviewDone, reviewSaved, timeZone, dayStartHour]);
 
   // One tap: write the routine (e.g. Office day) for today as entries. Parts of the routine that
   // overlap something already logged are cut out, and the part still in the future is not logged.

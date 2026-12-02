@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { fieldsToAnswers } from "@/lib/checkin/answers";
 import { parseRoutineItems } from "@/lib/checkin/office";
+import { readUsualSleep } from "@/lib/insights/today";
 import { computeStreak } from "@/lib/insights/streak";
 import { loadStudyHistory } from "@/lib/insights/study-history";
 import type { Answers, Category, CategoryKind, EntryAnswerFields, Question, QuestionType, SystemKey } from "@/lib/checkin/types";
@@ -21,7 +22,7 @@ export async function CheckinHost() {
   // Rendered per request (after connection()), so reading the clock here is safe.
   // eslint-disable-next-line react-hooks/purity
   const nowMs = Date.now();
-  const [profile, cats, qs, recent, routines, openPomodoro, coachRows, sleepRows] = await Promise.all([
+  const [profile, cats, qs, recent, routines, openPomodoro, coachRows] = await Promise.all([
     supabase.from("profiles").select(
         "timezone, day_start_hour, checkin_interval_min, status, status_since, status_until, status_label, weekday_goal_min, weekend_goal_min, coach_strictness, settings",
       ).eq("id", userId).single(),
@@ -44,7 +45,6 @@ export async function CheckinHost() {
       .order("started_at", { ascending: false })
       .limit(1),
     supabase.from("coach_messages").select("rule_key, severity, created_at").order("created_at", { ascending: false }).limit(60),
-    supabase.from("entries").select("start_at, categories!inner(kind)").eq("categories.kind", "sleep").gte("start_at", new Date(nowMs - 14 * 86_400_000).toISOString()),
   ]);
   if (!profile.data || !cats.data || !qs.data || !recent.data) return null;
   const today = dayOf(nowMs, profile.data.timezone, profile.data.day_start_hour);
@@ -108,7 +108,7 @@ export async function CheckinHost() {
       streak={{ days: streak, freezes }}
       strictness={profile.data.coach_strictness as Strictness}
       coachRecent={(coachRows.data ?? []).map((m) => ({ rule: m.rule_key, severity: m.severity, createdMs: Date.parse(m.created_at) }))}
-      sleepStarts={(sleepRows.data ?? []).map((r) => Date.parse(r.start_at))}
+      usualSleep={readUsualSleep(profile.data.settings)}
       reviewDone={dayLog?.review_done ?? false}
       todayGoal={dayLog?.tomorrow_goal ?? null}
     />

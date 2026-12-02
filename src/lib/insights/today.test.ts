@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dayForDate, zonedTimeToMs } from "@/lib/time";
-import { computeToday, usualSleepMs, type InsightEntry } from "./today";
+import { computeToday, readUsualSleep, usualSleepMs, type InsightEntry } from "./today";
 
 const TZ = "Asia/Kolkata";
 const day = dayForDate("2026-11-23", TZ, 3);
@@ -98,28 +98,12 @@ describe("computeToday", () => {
 });
 
 describe("usualSleepMs", () => {
-  const dayOffset = (date: string, hhmm: string) => at(hhmm, date);
-  it("uses midnight until there are 3 bedtimes", () => {
-    expect(usualSleepMs([dayOffset("2026-11-21", "23:00")], day, TZ, 3)).toBe(day.startMs + 21 * 60 * 60_000);
+  it("defaults to 10 PM", () => {
+    expect(readUsualSleep({})).toBe("22:00");
+    expect(usualSleepMs(readUsualSleep(null), day, TZ, 3)).toBe(at("22:00"));
   });
-  it("takes the median bedtime, across midnight, ignoring naps", () => {
-    const starts = [
-      dayOffset("2026-11-20", "23:30"),
-      dayOffset("2026-11-22", "00:30"), // belongs to 21 Nov: 21.5 h into that day
-      dayOffset("2026-11-22", "23:00"),
-      dayOffset("2026-11-21", "15:00"), // nap: ignored
-    ];
-    // offsets: 20.5h, 21.5h, 20h → median 20.5h = 23:30
-    expect(usualSleepMs(starts, day, TZ, 3)).toBe(at("23:30"));
-  });
-  it("counts bedtimes after the 3 AM day start as the night before", () => {
-    const starts = [
-      dayOffset("2026-11-20", "03:25"), // 24h 25m into 19 Nov
-      dayOffset("2026-11-21", "03:40"),
-      dayOffset("2026-11-22", "02:50"),
-      dayOffset("2026-11-21", "09:30"), // morning nap: ignored
-      dayOffset("2026-11-22", "03:00"), // starts exactly at the day start: a check-in slot after a gap, ignored
-    ];
-    expect(usualSleepMs(starts, day, TZ, 3)).toBe(at("03:25", "2026-11-24"));
+  it("uses the saved time, and times after midnight fall on the next date", () => {
+    expect(usualSleepMs(readUsualSleep({ usual_sleep: "23:30" }), day, TZ, 3)).toBe(at("23:30"));
+    expect(usualSleepMs("01:00", day, TZ, 3)).toBe(at("01:00", "2026-11-24"));
   });
 });

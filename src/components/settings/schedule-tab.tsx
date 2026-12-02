@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { readUsualSleep } from "@/lib/insights/today";
 import type { DaySchedule, SettingsProfile } from "./types";
 
 const DEFAULT_WEEKDAY: DaySchedule = { office: true, office_start: "10:00", office_end: "18:00", office_checkin_min: 120 };
@@ -28,13 +29,14 @@ type Props = { profile: SettingsProfile; onChanged: () => void };
 export function ScheduleTab({ profile, onChanged }: Props) {
   const [interval, setInterval] = useState(profile.checkinIntervalMin);
   const [dayStart, setDayStart] = useState(profile.dayStartHour);
+  const [usualSleep, setUsualSleep] = useState(readUsualSleep(profile.settings));
   const [weekday, setWeekday] = useState(readDay(profile.settings, "weekday"));
   const [weekend, setWeekend] = useState(readDay(profile.settings, "weekend"));
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const officeOk = (d: DaySchedule) => !d.office || (d.office_start < d.office_end && d.office_start !== "" && d.office_end !== "");
-  const valid = officeOk(weekday) && officeOk(weekend);
+  const valid = officeOk(weekday) && officeOk(weekend) && usualSleep !== "";
 
   async function save() {
     setBusy(true);
@@ -44,7 +46,7 @@ export function ScheduleTab({ profile, onChanged }: Props) {
       .update({
         checkin_interval_min: interval,
         day_start_hour: dayStart,
-        settings: { ...profile.settings, schedule: { weekday, weekend } },
+        settings: { ...profile.settings, schedule: { weekday, weekend }, usual_sleep: usualSleep },
       })
       .eq("id", profile.id);
     setBusy(false);
@@ -74,6 +76,12 @@ export function ScheduleTab({ profile, onChanged }: Props) {
           ))}
         </select>
         <span className="help">Time before this still counts towards the evening before (study at 1 AM belongs to yesterday).</span>
+      </div>
+
+      <div className="field">
+        <label htmlFor="usual-sleep">Usual sleep time</label>
+        <input id="usual-sleep" type="time" className="input" style={{ width: "9rem" }} value={usualSleep} onChange={(e) => setUsualSleep(e.target.value)} />
+        <span className="help">Marks your usual bedtime on Today and sets when the evening review is offered.</span>
       </div>
 
       <OfficeBlock title="Weekdays (Mon–Fri)" id="wd" value={weekday} onChange={setWeekday} />

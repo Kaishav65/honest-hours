@@ -10,10 +10,11 @@ import { formatClock } from "@/lib/checkin/store";
 import { computeStreak, ON_TRACK_MIN_DAYS, onTrack, restOfDaySamples } from "@/lib/insights/streak";
 import { loadStudyHistory } from "@/lib/insights/study-history";
 import { disciplineScore, focusScore, type ScoreEntry } from "@/lib/insights/scores";
-import { computeToday, usualSleepMs, type InsightEntry } from "@/lib/insights/today";
+import { computeToday, readUsualSleep, usualSleepMs, type InsightEntry } from "@/lib/insights/today";
 import { createClient } from "@/lib/supabase/server";
 import { dayOf, localParts } from "@/lib/time";
 import { buildBlocks } from "@/lib/time/blocks";
+import { NowMark } from "@/components/timeline/now-mark";
 import { DayRibbon, type RibbonBlock } from "@/components/timeline/day-ribbon";
 import { CoachHistory } from "@/components/coach/coach-history";
 import { CoachMessage } from "@/components/coach/coach-message";
@@ -65,7 +66,7 @@ async function TodayData() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("display_name, timezone, day_start_hour, weekday_goal_min, weekend_goal_min, coach_strictness")
+    .select("display_name, timezone, day_start_hour, weekday_goal_min, weekend_goal_min, coach_strictness, settings")
     .eq("id", userId)
     .single();
   if (!profile) return null;
@@ -79,9 +80,8 @@ async function TodayData() {
 
   const { data: cats } = await supabase.from("categories").select("id, name, icon, kind, value");
   if (!cats) return null;
-  const sleepIds = cats.filter((c) => c.kind === "sleep").map((c) => c.id);
 
-  const [rows, log, sleeps, hist, coach] = await Promise.all([
+  const [rows, log, hist, coach] = await Promise.all([
     supabase
       .from("entries")
       .select("id, category_id, start_at, end_at, source, planned, focus, phone_checks")
@@ -89,13 +89,6 @@ async function TodayData() {
       .gt("end_at", new Date(day.startMs).toISOString())
       .order("start_at"),
     supabase.from("day_logs").select("study_goal_min, planned_study_min, tomorrow_goal").eq("day", day.date).maybeSingle(),
-    sleepIds.length
-      ? supabase
-          .from("entries")
-          .select("start_at")
-          .in("category_id", sleepIds)
-          .gte("start_at", new Date(nowMs - 14 * 24 * 60 * MIN).toISOString())
-      : Promise.resolve({ data: [] as { start_at: string }[] }),
     loadStudyHistory(supabase, profile, nowMs),
     supabase.from("coach_messages").select("id, severity, text, created_at").order("created_at", { ascending: false }).limit(100),
   ]);
@@ -125,7 +118,7 @@ async function TodayData() {
 
   const goalMin =
     log.data?.study_goal_min ?? (day.dayType === "weekend" ? profile.weekend_goal_min : profile.weekday_goal_min);
-  const sleepAt = usualSleepMs((sleeps.data ?? []).map((s) => Date.parse(s.start_at)), day, tz, startHour);
+  const sleepAt = usualSleepMs(readUsualSleep(profile.settings), day, tz, startHour);
   const s = computeToday({ entries, day, nowMs, goalMin, usualSleepMs: sleepAt });
   const streak = computeStreak(hist.history);
   const scoreEntries: ScoreEntry[] = rows.data.flatMap((r) => {
@@ -383,9 +376,7 @@ async function TodayData() {
           <div className="mark sleepline" style={{ "--s": usualSleepOffset } as CSSProperties}>
             {Math.abs(usualSleepOffset - nowOffset) > 120 && <span>Usual sleep</span>}
           </div>
-          <div className="mark" style={{ "--s": nowOffset } as CSSProperties}>
-            <span>Now {formatClock(nowMs, tz)}</span>
-          </div>
+          <NowMark initialMs={nowMs} dayStartMs={day.startMs} dayEndMs={day.endMs} timeZone={tz} />
         </DayRibbon>
         <div className="axis" aria-hidden>
           {axis.map((label, i) => (

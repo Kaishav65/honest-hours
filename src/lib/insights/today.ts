@@ -1,5 +1,6 @@
 import type { CategoryKind } from "@/lib/checkin/types";
-import { dayOf, type TrackedDay } from "@/lib/time";
+import { type TrackedDay } from "@/lib/time";
+import { clockToDayMs } from "@/lib/time/blocks";
 
 const MIN = 60_000;
 export const POMODORO_MIN = 25; // goal remaining ÷ 25, rounded up (PLAN §11)
@@ -97,28 +98,19 @@ export function computeToday(input: {
   };
 }
 
-/** Sleep starting at or after this many hours into the tracked day (8 PM with a 3 AM start) counts as "going to bed". */
-const BEDTIME_FROM_HOUR = 17;
-/** Sleep starting in the first hours of a tracked day (3–7 AM) is a late bedtime for the night before. */
-const LATE_BEDTIME_UNTIL_HOUR = 4;
-const DEFAULT_BEDTIME_HOUR = 21; // midnight with a 3 AM day start
-const MIN_SAMPLES = 3;
+export const DEFAULT_USUAL_SLEEP = "22:00";
 
-/**
- * Usual sleep time on `day`: the median bedtime of recent sleep entries, or midnight until there's enough data.
- * Bedtimes after the day start (e.g. 3:25 AM) count for the night before, so the result can be past `day.endMs`.
- * Naps (starting between ~7 AM and ~8 PM) are ignored, and so is sleep starting exactly at the day start:
- * that is a check-in slot that began there after a gap, not a real bedtime.
- */
-export function usualSleepMs(sleepStarts: number[], day: TrackedDay, timeZone: string, dayStartHour: number) {
-  const offsets = sleepStarts
-    .map((s) => (s - dayOf(s, timeZone, dayStartHour).startMs) / MIN)
-    .flatMap((o) =>
-      o >= BEDTIME_FROM_HOUR * 60 ? [o] : o > 0 && o < LATE_BEDTIME_UNTIL_HOUR * 60 ? [o + 24 * 60] : [],
-    )
-    .sort((a, b) => a - b);
-  if (offsets.length < MIN_SAMPLES) return day.startMs + DEFAULT_BEDTIME_HOUR * 60 * MIN;
-  const mid = Math.floor(offsets.length / 2);
-  const median = offsets.length % 2 ? offsets[mid] : (offsets[mid - 1] + offsets[mid]) / 2;
-  return day.startMs + Math.round(median) * MIN;
+/** The "usual sleep" time from profiles.settings ("HH:MM"), or the 10 PM default. */
+export function readUsualSleep(settings: unknown): string {
+  const v = (settings as { usual_sleep?: unknown } | null)?.usual_sleep;
+  return typeof v === "string" && /^\d{1,2}:\d{2}$/.test(v) ? v : DEFAULT_USUAL_SLEEP;
+}
+
+/** Usual sleep time on `day`. Clock times before the day start (e.g. 01:00) fall on the next calendar date. */
+export function usualSleepMs(usualSleep: string, day: TrackedDay, timeZone: string, dayStartHour: number) {
+  return (
+    clockToDayMs(usualSleep, day, timeZone, dayStartHour) ??
+    clockToDayMs(DEFAULT_USUAL_SLEEP, day, timeZone, dayStartHour) ??
+    day.endMs
+  );
 }

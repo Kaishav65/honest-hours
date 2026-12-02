@@ -24,7 +24,7 @@ type Profile = {
 export async function loadCoachFacts(
   supabase: SupabaseClient,
   profile: Profile,
-  sleepStarts: number[],
+  usualSleep: string,
   nowMs: number,
   studyAddedMin: number,
   triggers: string[] = [],
@@ -62,7 +62,7 @@ export async function loadCoachFacts(
   const todays = all.filter((e) => e.endMs > day.startMs && e.startMs < day.endMs);
 
   const goalMin = hist.history.at(-1)?.goalMin ?? (day.dayType === "weekend" ? profile.weekend_goal_min : profile.weekday_goal_min);
-  const sleepAt = usualSleepMs(sleepStarts, day, tz, profile.day_start_hour);
+  const sleepAt = usualSleepMs(usualSleep, day, tz, profile.day_start_hour);
   const s = computeToday({ entries: todays, day, nowMs, goalMin, usualSleepMs: sleepAt });
 
   // Length of the last run of back-to-back unplanned entries of one waste category (a "session").
