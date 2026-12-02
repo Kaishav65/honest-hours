@@ -491,3 +491,8 @@ a.tab { display: inline-block; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 ::view-transition-old(root) { z-index: 1; }
 ::view-transition-new(root) { z-index: 2; }
+
+/* Theme toggle: sun shows in light mode, moon in dark mode */
+.theme-ic-dark { display: none; }
+[data-theme="dark"] .theme-ic-light { display: none; }
+[data-theme="dark"] .theme-ic-dark { display: inline-block; }

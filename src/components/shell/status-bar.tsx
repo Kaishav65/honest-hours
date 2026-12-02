@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Briefcase, Flame, Moon, Pause, Plus, Snowflake, Square, Sun, SunMoon } from "lucide-react";
+import { Bell, Briefcase, Flame, Moon, Pause, Plus, Snowflake, Square, Sun } from "lucide-react";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import {
@@ -154,7 +154,8 @@ export function StatusBar() {
         title="Toggle light / dark"
         aria-label="Toggle light / dark"
       >
-        <SunMoon className="lucide" aria-hidden />
+        <Sun className="lucide theme-ic-light" aria-hidden />
+        <Moon className="lucide theme-ic-dark" aria-hidden />
       </button>
     </header>
   );
