@@ -38,7 +38,7 @@ All values are CSS variables in `tokens.css`. **Never hard-code hex in component
 | `--surface-sunken` | `#efe8da` | `#131610` | Tracks, ribbon base, segmented bg |
 | `--surface-tint` | `#e9eedf` | `#27311f` | Selected nav item, hover |
 | `--border` / `--border-strong` | `#e3dacb` / `#cfc4af` | `#323829` / `#454c3b` | Dividers / inputs |
-| `--ink` / `--ink-2` / `--ink-3` | 13.4 : 1 / 6.5 : 1 / 4.6 : 1 | | Text: primary / secondary / muted |
+| `--ink` / `--ink-2` / `--ink-3` | 15.4 : 1 / 9.3 : 1 / 6.7 : 1 | | Text: primary / secondary / muted |
 
 ### Brand
 Sage scale `--sage-50 … --sage-900`. **Primary = `--sage-600` (light) / `--sage-400` (dark).** Text on primary passes AA.
@@ -196,7 +196,7 @@ Desktop and tablet (720px and up). The root font size is fluid: `clamp(14px, 0.3
 
 ## 9. Accessibility
 
-- Text contrast: ink 13:1, ink-2 6.5:1, ink-3 4.6:1, white on primary 6.4:1, on danger 5:1.
+- Text contrast: ink 15:1, ink-2 9.3:1, ink-3 6.7:1 (darkened 2026-12-03; old ink-3 was only 4.0:1 on sunken wells), white on primary 6.4:1, on danger 5:1.
 - Colour never works alone: waste also says "Wasted"; unknown is hatched; grades show the letter; severity has an icon.
 - Visible focus ring (`--focus-ring`) on everything. Full keyboard use: `L` log, `1–6` pages, `Enter` save, `Esc` skip.
 - Minimum click target 30px (chips sm), normally 36–40px.

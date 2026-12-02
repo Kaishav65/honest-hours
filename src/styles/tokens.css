@@ -59,9 +59,9 @@
   --surface-tint: #e9eedf;   /* selected nav, active chip bg        */
   --border: #e3dacb;
   --border-strong: #cfc4af;
-  --ink: #2b3026;            /* primary text   (13.4:1 on surface)  */
-  --ink-2: #575c4e;          /* secondary text (6.5:1)              */
-  --ink-3: #6f7264;          /* muted / placeholder (4.6:1)         */
+  --ink: #1d2119;            /* primary text   (15.4:1 on surface)  */
+  --ink-2: #40453a;          /* secondary text (9.3:1)              */
+  --ink-3: #565a4c;          /* muted / placeholder (6.7:1)         */
 
   /* ---------- Roles ---------- */
   --primary: var(--sage-600);
