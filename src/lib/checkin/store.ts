@@ -50,10 +50,15 @@ export function setCheckinStatus(next: CheckinStatus) {
 
 export type Command = "log-now" | "busy" | "sleep" | "awake" | "end-busy" | "routine";
 const EVENT = "hh:command";
-export const sendCommand = (command: Command) =>
-  window.dispatchEvent(new CustomEvent<Command>(EVENT, { detail: command }));
-export function onCommand(fn: (command: Command) => void) {
-  const handler = (e: Event) => fn((e as CustomEvent<Command>).detail);
+type CommandDetail = { command: Command; fromMs?: number };
+/** `fromMs` (log-now only): start the popup there instead of at the current slot start (Timeline "Now" block). */
+export const sendCommand = (command: Command, fromMs?: number) =>
+  window.dispatchEvent(new CustomEvent<CommandDetail>(EVENT, { detail: { command, fromMs } }));
+export function onCommand(fn: (command: Command, fromMs?: number) => void) {
+  const handler = (e: Event) => {
+    const d = (e as CustomEvent<CommandDetail>).detail;
+    fn(d.command, d.fromMs);
+  };
   window.addEventListener(EVENT, handler);
   return () => window.removeEventListener(EVENT, handler);
 }

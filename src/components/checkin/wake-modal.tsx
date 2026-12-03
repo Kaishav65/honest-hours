@@ -11,8 +11,8 @@ export type WakeInput = {
   quality: number | null;
   planMin: number | null;
   sleepClock: string | null;
-  /** Only after a gap (see `gapSinceMs`): when you woke. Otherwise you woke now. */
-  wakeClock: string | null;
+  /** When you woke (defaults to now). */
+  wakeClock: string;
   /** Today's one goal, only asked when none was set last night. */
   goal: string | null;
 };
@@ -83,7 +83,7 @@ export function WakeModal({
       quality,
       planMin: plan,
       sleepClock: askSleepTime || gap ? sleepClock : null,
-      wakeClock: gap ? wakeClock : null,
+      wakeClock,
       goal: askGoal ? goal : null,
     });
     if (err) {
@@ -135,21 +135,37 @@ export function WakeModal({
             </div>
             <span className="xs muted">Time before you fell asleep stays Unknown; fill it from the Timeline.</span>
           </>
-        ) : askSleepTime ? (
-          <div className="field">
-            <label htmlFor="slept-at">When did you sleep?</label>
-            <input
-              id="slept-at"
-              type="time"
-              className="input"
-              style={{ width: "9rem" }}
-              value={sleepClock}
-              onChange={(e) => setSleepClock(e.target.value)}
-            />
-            <span className="help">The app went quiet at {formatClock(sleepSinceMs, timeZone)} after unanswered popups.</span>
-          </div>
         ) : (
-          <p className="sm muted">You went to sleep at {formatClock(sleepSinceMs, timeZone)}.</p>
+          <>
+            {askSleepTime ? (
+              <div className="field">
+                <label htmlFor="slept-at">When did you sleep?</label>
+                <input
+                  id="slept-at"
+                  type="time"
+                  className="input"
+                  style={{ width: "9rem" }}
+                  value={sleepClock}
+                  onChange={(e) => setSleepClock(e.target.value)}
+                />
+                <span className="help">The app went quiet at {formatClock(sleepSinceMs, timeZone)} after unanswered popups.</span>
+              </div>
+            ) : (
+              <p className="sm muted">You went to sleep at {formatClock(sleepSinceMs, timeZone)}.</p>
+            )}
+            <div className="field">
+              <label htmlFor="woke-at">Woke up</label>
+              <input
+                id="woke-at"
+                type="time"
+                className="input"
+                style={{ width: "9rem" }}
+                value={wakeClock}
+                onChange={(e) => setWakeClock(e.target.value)}
+              />
+              <span className="help">Woke earlier than now? Change this, then log what you did since.</span>
+            </div>
+          </>
         )}
         <div>
           <div className="section-label xs muted">How did you sleep?</div>
@@ -202,7 +218,7 @@ export function WakeModal({
         <button
           className="btn btn-primary"
           onClick={submit}
-          disabled={busy || ((askSleepTime || gap) && !sleepClock) || (gap && !wakeClock)}
+          disabled={busy || ((askSleepTime || gap) && !sleepClock) || !wakeClock}
         >
           <Sun className="lucide" aria-hidden /> {busy ? "Saving…" : "I'm awake"}
         </button>

@@ -99,6 +99,8 @@ const AUTO_QUIET = "auto-quiet";
 // Opening the app on a new day with nothing logged for this long asks "When did you sleep / wake?"
 // instead of starting the first slot at the day start (which made sleep look like it began at 3:00 AM).
 const MORNING_GAP_MIN = 180;
+// Waking at least this long before tapping "I'm awake" opens the check-in popup for that time straight away.
+const WAKE_LOG_MIN = 10;
 
 function isTyping(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false;
@@ -221,20 +223,22 @@ export function CheckinController(props: Props) {
   useEffect(() => armChime(), []);
 
   const openPrompt = useCallback(
-    (subtitle?: string) => {
+    (subtitle?: string, fromMs?: number) => {
       const now = Date.now();
       const endMs = floorToMinute(now);
-      if (slotStart === null || endMs - slotStart < 60_000 || reviewOpen.current) return;
+      // `fromMs`: the Timeline's "Now" block can start earlier than the slot (e.g. an entry before it was shortened).
+      const startMs = fromMs !== undefined ? Math.min(fromMs, slotStart ?? fromMs) : slotStart;
+      if (startMs === null || endMs - startMs < 60_000 || reviewOpen.current) return;
       const office =
         !subtitle &&
         officeCat !== undefined &&
-        isOfficeSlot({ startMs: slotStart, endMs }, officeWindow(slotStart, timeZone, dayStartHour, props.settings));
+        isOfficeSlot({ startMs, endMs }, officeWindow(startMs, timeZone, dayStartHour, props.settings));
       promptOpen.current = true;
-      setPrompt({ startMs: slotStart, endMs, promptedAt: now, subtitle, office });
+      setPrompt({ startMs, endMs, promptedAt: now, subtitle, office });
       if (document.hidden) playChime();
       if (document.hidden && typeof Notification !== "undefined" && Notification.permission === "granted") {
         const n = new Notification("Honest Hours", {
-          body: `What did you do since ${formatClock(slotStart, timeZone)}?`,
+          body: `What did you do since ${formatClock(startMs, timeZone)}?`,
           tag: "hh-checkin",
         });
         n.onclick = () => window.focus();
@@ -764,8 +768,8 @@ export function CheckinController(props: Props) {
 
   // Commands from the status bar and the L key.
   useEffect(() => {
-    const run = (command: string) => {
-      if (command === "log-now" && !prompt && mode.status === "normal") openPrompt();
+    const run = (command: string, fromMs?: number) => {
+      if (command === "log-now" && !prompt && mode.status === "normal") openPrompt(undefined, fromMs);
       if (command === "busy" && !prompt && mode.status === "normal") setBusyOpen(true);
       if (command === "end-busy" && mode.status === "busy")
         askConfirm({
@@ -834,7 +838,7 @@ export function CheckinController(props: Props) {
       if (picked === null) return "Enter a valid time.";
       endMs = picked;
     }
-    if (gap && endMs <= since) return `Pick a wake-up time after ${formatClock(since, timeZone)}.`;
+    if (endMs <= since) return `Pick a wake-up time after ${formatClock(since, timeZone)}.`;
 
     let sleepStart = since;
     if (input.sleepClock) {
@@ -902,6 +906,12 @@ export function CheckinController(props: Props) {
     setLastPrompt(null);
     missedInARow.current = 0;
     setWakeOpen(false);
+    // Woke a while before opening the app: ask right away what happened since (the popup can split it).
+    const nowMin = floorToMinute(Date.now());
+    if (nowMin - endMs >= WAKE_LOG_MIN * 60_000) {
+      promptOpen.current = true;
+      setPrompt({ startMs: endMs, endMs: nowMin, promptedAt: Date.now(), subtitle: "Since you woke up" });
+    }
     return null;
   }
 

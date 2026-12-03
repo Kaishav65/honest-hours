@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Pencil, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { duration } from "@/components/checkin/checkin-modal";
-import { formatClock } from "@/lib/checkin/store";
+import { formatClock, sendCommand } from "@/lib/checkin/store";
 import type { Answers, Category, Question } from "@/lib/checkin/types";
 import { buildBlocks, type EntryRow } from "@/lib/time/blocks";
 import { breakdownByCategory } from "@/lib/time/breakdown";
@@ -42,7 +42,8 @@ export function TimelineView(p: Props) {
   const go = (date: string) => router.push(date === p.todayDate ? "/timeline" : `/timeline?date=${date}`);
 
   const openBlock = (b: (typeof blocks)[number]) => {
-    if (b.type === "gap") return b.open ? undefined : setEditing({ kind: "gap", startMs: b.startMs, endMs: b.endMs });
+    // The "Now" block opens the check-in popup from its start, so it can be split into several things.
+    if (b.type === "gap") return b.open ? sendCommand("log-now", b.startMs) : setEditing({ kind: "gap", startMs: b.startMs, endMs: b.endMs });
     const full = entryById.get(b.entry.id)!;
     setEditing({
       kind: "entry",
@@ -108,7 +109,7 @@ export function TimelineView(p: Props) {
                     kind: b.type === "gap" ? "unknown" : (cat?.kind ?? "unknown"),
                     startMs: b.startMs,
                     endMs: b.endMs,
-                    hint: b.type === "gap" ? (b.open ? undefined : "click to fill") : "click to edit",
+                    hint: b.type === "gap" ? (b.open ? "click to log now" : "click to fill") : "click to edit",
                   })
                 }
                 onMouseLeave={() => setTip(null)}
@@ -145,13 +146,12 @@ export function TimelineView(p: Props) {
                     className="row"
                     data-kind={b.type === "gap" ? "unknown" : (cat?.kind ?? "unknown")}
                     onClick={() => openBlock(b)}
-                    disabled={open}
                     style={{
                       width: "100%",
                       padding: ".55rem .8rem",
                       gap: ".8rem",
                       textAlign: "left",
-                      cursor: open ? "default" : "pointer",
+                      cursor: "pointer",
                       borderRadius: "var(--radius-md)",
                       border: b.type === "gap" ? "1.5px dashed var(--border-strong)" : "1px solid color-mix(in srgb, var(--k) 45%, transparent)",
                       borderLeft: b.type === "gap" ? undefined : "4px solid var(--k)",
@@ -165,7 +165,7 @@ export function TimelineView(p: Props) {
                       {formatClock(b.startMs, p.timeZone)} – {formatClock(b.endMs, p.timeZone)}
                     </span>
                     <span style={{ fontWeight: 600 }}>
-                      {b.type === "gap" ? (open ? "Now: the next check-in covers this" : "Unknown") : (cat?.name ?? "Deleted category")}
+                      {b.type === "gap" ? (open ? "Now: click to log it" : "Unknown") : (cat?.name ?? "Deleted category")}
                     </span>
                     <span className="sm muted">{duration(mins)}</span>
                     {b.type === "entry" && b.entry.source === "backfill" && <span className="badge">filled later</span>}
